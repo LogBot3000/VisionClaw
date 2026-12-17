@@ -32,7 +32,13 @@ jobs:
               if "await " not in lines[idx]:
                   stripped = lines[idx].lstrip()
                   indent = lines[idx][:len(lines[idx]) - len(stripped)]
-                  if stripped.startswith("try "):
+                  if " = " in stripped and not stripped.startswith(("if ", "guard ", "while ")):
+                      lhs, rhs = stripped.split(" = ", 1)
+                      if rhs.startswith("try "):
+                          lines[idx] = f"{indent}{lhs} = try await {rhs[4:]}"
+                      else:
+                          lines[idx] = f"{indent}{lhs} = await {rhs}"
+                  elif stripped.startswith("try "):
                       lines[idx] = indent + "try await " + stripped[4:]
                   else:
                       lines[idx] = indent + "await " + stripped
