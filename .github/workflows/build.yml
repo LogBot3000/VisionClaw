@@ -28,7 +28,7 @@ jobs:
           path = "samples/CameraAccess/CameraAccess/OpenClaw/LiveKitSession.swift"
           with open(path, "r") as f:
               lines = f.readlines()
-          for idx in:
+          for idx in (235, 238, 384):
               if "await " not in lines[idx]:
                   stripped = lines[idx].lstrip()
                   indent = lines[idx][:len(lines[idx]) - len(stripped)]
