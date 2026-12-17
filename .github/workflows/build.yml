@@ -14,7 +14,6 @@ jobs:
 
       - name: Inspect and prepare Secrets
         run: |
-          find . -maxdepth 4 -iname "*secret*" -o -iname "*config*"
           for f in $(find . -name "*.example"); do
             target="${f%.example}"
             if [ ! -f "$target" ]; then
@@ -22,6 +21,24 @@ jobs:
               echo "Created $target from $f"
             fi
           done
+
+      - name: Patch LiveKitSession.swift for newer LiveKit SDK
+        run: |
+          python3 - << 'EOF'
+          path = "samples/CameraAccess/CameraAccess/OpenClaw/LiveKitSession.swift"
+          with open(path, "r") as f:
+              lines = f.readlines()
+          for idx in:
+              if "await " not in lines[idx]:
+                  stripped = lines[idx].lstrip()
+                  indent = lines[idx][:len(lines[idx]) - len(stripped)]
+                  if stripped.startswith("try "):
+                      lines[idx] = indent + "try await " + stripped[4:]
+                  else:
+                      lines[idx] = indent + "await " + stripped
+          with open(path, "w") as f:
+              f.writelines(lines)
+          EOF
 
       - name: Build unsigned app
         run: |
@@ -48,4 +65,3 @@ jobs:
         with:
           name: VisionClaw-IPA
           path: VisionClaw.ipa
-
