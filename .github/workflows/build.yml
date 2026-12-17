@@ -12,23 +12,30 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Create Secrets.swift from example
+      - name: Inspect and prepare Secrets
         run: |
-          if [ ! -f samples/CameraAccess/CameraAccess/Secrets.swift ]; then
-            cp samples/CameraAccess/CameraAccess/Secrets.swift.example samples/CameraAccess/CameraAccess/Secrets.swift
-          fi
+          find . -maxdepth 4 -iname "*secret*" -o -iname "*config*"
+          for f in $(find . -name "*.example"); do
+            target="${f%.example}"
+            if [ ! -f "$target" ]; then
+              cp "$f" "$target"
+              echo "Created $target from $f"
+            fi
+          done
 
       - name: Build unsigned app
         run: |
+          set -o pipefail
           xcodebuild \
             -project samples/CameraAccess/CameraAccess.xcodeproj \
             -scheme CameraAccess \
             -configuration Release \
             -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO | tee build.log || (grep -E "error:|fatal error:" build.log && exit 1)
 
       - name: Package IPA
         run: |
